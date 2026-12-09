@@ -1,6 +1,6 @@
 # Upstream watch (template for every fork)
 
-David Allison, 2026-10-15: an upstream watch is "one we should implement for all forks". This fork (fatherdoctor/ha_alarmo,
+An upstream watch is meant for every fork we keep (decided 2026-10-15). This fork (fatherdoctor/ha_alarmo,
 a patch fork of nielsfaber/alarmo) is the first. This page is written so that the next fork can copy it.
 
 ## What it does
@@ -121,10 +121,10 @@ Coordinator: `gh workflow disable stale.yaml -R fatherdoctor/ha_alarmo` and `gh 
   and from `upstream_ref` (refused). The stub test command passed only if `GH_TOKEN` and `GITHUB_TOKEN` were unset and
   `.git/config` held no auth header. The keepalive step was not run offline: it needs the real API.
 
-### Fable check (UWr, 2026-10-17, against `ci/upstream-watch.yml` at `5660407` / docs at `3f8ac07`)
+### Review (2026-10-17, against `ci/upstream-watch.yml` at `5660407` / docs at `3f8ac07`)
 
 Verdict: sound to install as the fork's first published workflow once U1 is in; U2-U5 are improvements for the same
-commit or the next. Opus enacts; mark each line done or declined here.
+commit or the next. The fix round enacts them; mark each line done or declined here.
 
 Found right: token scope is the minimum (`contents: read`, `issues: write`; `issues: write` also covers the label
 create); the dispatch inputs reach the shell through `env:`, never by `${{ }}` inside `run:`, so there is no template
@@ -144,16 +144,16 @@ pipefail` on line one gives `-euo pipefail` in Actions; the analysis below assum
   two lines. (a) `persist-credentials: false` on the checkout; the fork is public, so `git fetch origin` needs no
   credential, and `gh` reads `GH_TOKEN`. (b) Run the tests without the token: `timeout 900 env -u GH_TOKEN -u
   GITHUB_TOKEN sh -c "$TEST_CMD"` in both places in `run_tests`. Keep `GH_TOKEN` at step level for `gh`.
-  **Done 2026-10-21 (opus):** `persist-credentials: false`; both test runs use `env -u GH_TOKEN -u GITHUB_TOKEN`; `GH_TOKEN` stays at step level for `gh`.
+  **Done 2026-10-21:** `persist-credentials: false`; both test runs use `env -u GH_TOKEN -u GITHUB_TOKEN`; `GH_TOKEN` stays at step level for `gh`.
 - **U2 (operational, the watch switching itself off) scheduled workflows stop on a dormant fork.** GitHub disables a
   public repo's scheduled workflows after 60 days without a commit on the default branch, and forks start with
   scheduled workflows off until Actions is enabled. A patch fork is dormant exactly between upstream releases, so the
-  daily run goes quiet right when it is needed. Say both in "Installing it on a fork". Mitigation, pick one: the House
-  Lead's monthly check runs `gh workflow enable upstream-watch.yml -R <fork>` for every fork (one line in its brief), or
+  daily run goes quiet right when it is needed. Say both in "Installing it on a fork". Mitigation, pick one: a monthly
+  maintainer check runs `gh workflow enable upstream-watch.yml -R <fork>` for every fork, or
   the workflow re-enables itself at the end of each run (`gh workflow enable "$GITHUB_WORKFLOW_REF"` or by file name),
   which resets the 60-day clock and needs `actions: write` added to `permissions` (write on the fork's own workflows
   only; state it in the doc). The self-reset is the one that does not depend on a person remembering.
-  **Done 2026-10-21 (opus):** the self re-enable, as its own `if: always()` step with `actions: write`; both facts and the manual fallback are under "Installing it on a fork" and "The 60-day rule".
+  **Done 2026-10-21:** the self re-enable, as its own `if: always()` step with `actions: write`; both facts and the manual fallback are under "Installing it on a fork" and "The 60-day rule".
 - **U3 (correctness of the issue text) upstream's release notes are pasted raw.** Two effects on our issue: a bare
   `#1234` in upstream's notes autolinks to OUR issue or PR 1234, not upstream's, and any `@user` in the notes notifies
   that user from our repo. Rewrite `#N` to `nielsfaber/alarmo#N` (one `sed -E 's/(^|[^A-Za-z0-9\/])#([0-9]+)/\1'"$UPSTREAM_REPO"'#\2/g'`,
@@ -161,7 +161,7 @@ pipefail` on line one gives `-euo pipefail` in Actions; the analysis below assum
   GitHub renders, or put the notes in a fenced block), then fold the notes into `<details><summary>Upstream release notes</summary>` so the branch table and
   test lines stay above the fold. Also take the 20,000-character cut in jq (`.body // "" | .[:20000]`) instead of
   `head -c`, which can split a multibyte character and give `gh` an invalid body.
-  **Done 2026-10-21 (opus), with one change:** the `#N` sed as given used `/` as its delimiter, which breaks on `nielsfaber/alarmo`; it uses `%` instead, and also skips a `#` right after `&` so HTML entities (upstream's own, or the `&#8203;` the mention break adds) are never turned into issue links. Notes are folded under `<details>`; the cut is `.[:20000]` in jq.
+  **Done 2026-10-21, with one change:** the `#N` sed as given used `/` as its delimiter, which breaks on `nielsfaber/alarmo`; it uses `%` instead, and also skips a `#` right after `&` so HTML entities (upstream's own, or the `&#8203;` the mention break adds) are never turned into issue links. Notes are folded under `<details>`; the cut is `.[:20000]` in jq.
 - **U4 (defense in depth) validate the ref names you pass to git.** `tag` comes from upstream's API and `INPUT_REF`
   from the dispatch form; both go to `git fetch upstream "$x"` as a bare argument, where a value starting with `-` is
   parsed as an option (`--upload-pack=` runs a command). Whether GitHub lets a release carry such a tag name is not
@@ -170,7 +170,7 @@ pipefail` on line one gives `-euo pipefail` in Actions; the analysis below assum
   ran the script outside Actions, where `-e` is not implied, and there a failed `git fetch upstream "$tag"` leaves
   `FETCH_HEAD` pointing at the earlier `origin` fetch of `patches`, so every branch "applies cleanly" against itself
   and the report is a false green. In Actions `-e` already turns that into a failed run; say so in the file.
-  **Done 2026-10-21 (opus):** `check_ref` on both the API tag and `upstream_ref`; `set -euo pipefail` with a comment on why. The `grep` pipelines in `run_tests` gained `|| true` so a test log without a `FAILED` line cannot end the run under pipefail.
+  **Done 2026-10-21:** `check_ref` on both the API tag and `upstream_ref`; `set -euo pipefail` with a comment on why. The `grep` pipelines in `run_tests` gained `|| true` so a test log without a `FAILED` line cannot end the run under pipefail.
 - **U5 (small)** (a) `timeout-minutes: 30` against up to four 15-minute test runs (two labels, one retry each): a hung
   suite kills the job before the report and the summary; set the job to 75 or the per-run timeout to 600. (b) The
   dedupe only sees issues that still carry the label; a person who removes the label gets a new issue the next
@@ -178,9 +178,9 @@ pipefail` on line one gives `-euo pipefail` in Actions; the analysis below assum
   (c) `merge_combined` runs twice (the table, then the tests); harmless, but the second call could reuse
   `try-combined` from the first. (d) The third-party actions are pinned to major tags (`@v4`, `@v6`); with the token
   this narrow that is acceptable, a SHA pin is the stricter habit for anything that later gains a secret.
-  **Done 2026-10-21 (opus):** (a) per-run timeout 600 s, job 60 min; (b) the dedupe lists by `--state all --limit 1000` without the label, exact title match kept; (c) `merge_combined` runs once and the tests check out its `try-combined`; (d) `actions/checkout` pinned to v4.2.2 `11bd719`, `setup-uv` to v6.8.0 `d0cc045`.
+  **Done 2026-10-21:** (a) per-run timeout 600 s, job 60 min; (b) the dedupe lists by `--state all --limit 1000` without the label, exact title match kept; (c) `merge_combined` runs once and the tests check out its `try-combined`; (d) `actions/checkout` pinned to v4.2.2 `11bd719`, `setup-uv` to v6.8.0 `d0cc045`.
 
-### Fable diff-only check (UW.1c, 2026-10-21, `eea7428..1426cd1`)
+### Diff-only re-check (2026-10-21, `eea7428..1426cd1`)
 
 Verdict: **PASS**, patch level, no new round. U1-U5 are enacted as marked above. Checked in the diff and the surrounding
 code: `persist-credentials: false` with both test runs under `env -u GH_TOKEN -u GITHUB_TOKEN` and `GH_TOKEN` still at
